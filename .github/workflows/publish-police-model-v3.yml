@@ -1,0 +1,53 @@
+name: Publish improved police car model v3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download final model
+        run: |
+          set -euo pipefail
+          curl -fL --retry 6 --retry-delay 3 -o police_car_improved.glb "https://tmpfiles.org/dl/1798475849.0e8f9b0f4dc977af/w7AP8e8kwQ6H/police_car_improved.glb"
+          ls -lh police_car_improved.glb
+          file police_car_improved.glb
+          test "$(head -c 4 police_car_improved.glb)" = "glTF"
+          sha256sum police_car_improved.glb
+      - name: Pack ZIP
+        run: zip -9 police_car_improved.zip police_car_improved.glb
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > NOTES.md <<'EOF'
+          # Police Car Model v3 - Hollow Exhausts
+
+          Improved realistic police car for Big Rig Outrun. Replaces v2 (Pmodel-v2) and the old model (Pmodel).
+
+          ## New in v3
+          - Quad hollow exhaust tips (two per side) with rolled chrome lips and dark inner bores.
+          - Enlarged exhaust pipes that sit below the rear bumper.
+
+          ## Also included
+          - Glossy black body, white doors, black POLICE text.
+          - Four separate wheel nodes: Wheel_Front_L, Wheel_Front_R, Wheel_Rear_L, Wheel_Rear_R.
+          - Roof light bar with red driver-side and blue passenger-side lenses, clear centre, black housing and mounts.
+          - Black steel push bar and chrome driver spotlight.
+          - Clearcoat paint, glossy glass, clear headlights, deep red tail lights, richer red/blue lights.
+          - About 101,000 triangles and 2.4 MB. No textures.
+
+          ## Files
+          - police_car_improved.glb - ready GLB model.
+          - police_car_improved.zip - same GLB in a ZIP.
+          EOF
+          if gh release view Pmodel-v3 --repo josiahisrael979-pixel/big-rig-outrun >/dev/null 2>&1; then
+            gh release upload Pmodel-v3 police_car_improved.glb police_car_improved.zip --repo josiahisrael979-pixel/big-rig-outrun --clobber
+          else
+            gh release create Pmodel-v3 police_car_improved.glb police_car_improved.zip --repo josiahisrael979-pixel/big-rig-outrun --target main --title "Police Car Model v3 - Hollow Exhausts" --notes-file NOTES.md
+          fi
